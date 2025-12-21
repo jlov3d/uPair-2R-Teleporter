@@ -1,0 +1,51 @@
+import numpy as np
+
+class Octonion:
+    def __init__(self, c):
+        self.c = np.array(c, dtype=float)
+
+    def __mul__(self, other):
+        a = self.c
+        b = other.c
+        c = np.zeros(8)
+        c[0] = a[0]*b[0] - a[1]*b[1] - a[2]*b[2] - a[3]*b[3] - a[4]*b[4] - a[5]*b[5] - a[6]*b[6] - a[7]*b[7]
+        c[1] = a[0]*b[1] + a[1]*b[0] + a[2]*b[3] - a[3]*b[2] + a[4]*b[5] - a[5]*b[4] - a[6]*b[7] + a[7]*b[6]
+        c[2] = a[0]*b[2] - a[1]*b[3] + a[2]*b[0] + a[3]*b[1] + a[4]*b[6] + a[5]*b[7] - a[6]*b[4] - a[7]*b[5]
+        c[3] = a[0]*b[3] + a[1]*b[2] - a[2]*b[1] + a[3]*b[0] + a[4]*b[7] - a[5]*b[6] + a[6]*b[5] - a[7]*b[4]
+        c[4] = a[0]*b[4] - a[1]*b[5] - a[2]*b[6] - a[3]*b[7] + a[4]*b[0] + a[5]*b[1] + a[6]*b[2] + a[7]*b[3]
+        c[5] = a[0]*b[5] + a[1]*b[4] - a[2]*b[7] + a[3]*b[6] - a[4]*b[1] + a[5]*b[0] - a[6]*b[3] + a[7]*b[2]
+        c[6] = a[0]*b[6] + a[1]*b[7] + a[2]*b[4] - a[3]*b[5] + a[4]*b[2] - a[5]*b[3] + a[6]*b[0] - a[7]*b[1]
+        c[7] = a[0]*b[7] - a[1]*b[6] + a[2]*b[5] + a[3]*b[4] - a[4]*b[3] + a[5]*b[2] + a[6]*b[1] + a[7]*b[0]
+        return Octonion(c)
+
+    def norm(self):
+        return np.sqrt(np.sum(self.c**2))
+
+class SixtyFourDState:
+    def __init__(self, matrix=np.random.rand(8,8)):
+        self.m = np.array(matrix)
+
+    def teleport_transform(self, op_oct):
+        # Apply scalar-like octonion transform per element (proxy for full Clifford)
+        new_m = np.zeros((8,8))
+        for i in range(8):
+            for j in range(8):
+                scalar_o = Octonion([self.m[i,j]] + [0]*7)
+                result = scalar_o * op_oct
+                new_m[i,j] = result.c[0]  # Preserve real part as state amplitude
+        return SixtyFourDState(new_m)
+
+    def fidelity(self, other):
+        overlap = np.sum(self.m * other.m)
+        n1 = np.sum(self.m**2)
+        n2 = np.sum(other.m**2)
+        return (overlap**2 / (n1 * n2)) if n1 > 0 and n2 > 0 else 0
+
+# Demo Run
+initial = SixtyFourDState()
+op = Octonion([1] + [0.1]*7)  # Unitary-like transformation
+teleported = initial.teleport_transform(op)
+
+print("Initial norm:", np.linalg.norm(initial.m))
+print("Teleported norm:", np.linalg.norm(teleported.m))
+print("Fidelity:", teleported.fidelity(initial))
